@@ -1,0 +1,945 @@
+/* ================================================================
+   STOPWATCH APP — style.css
+   Author: Portfolio Project
+   Description: Full dark-mode stopwatch UI with animations,
+                responsive design, and accessibility features.
+
+   TABLE OF CONTENTS
+   -----------------
+   1.  CSS Custom Properties (Design Tokens)
+   2.  CSS Reset & Base
+   3.  Background Decoration
+   4.  Skip Link (Accessibility)
+   5.  Layout — App Wrapper
+   6.  App Header
+   7.  Card Component
+   8.  Status Bar
+   9.  Time Display
+   10. Progress Ring (SVG)
+   11. Control Buttons
+   12. Keyboard Shortcuts Hint
+   13. Laps Section
+   14. Lap List Items
+   15. Lap Summary Stats
+   16. Footer
+   17. Animations / Keyframes
+   18. Responsive Breakpoints
+================================================================ */
+
+
+/* ================================================================
+   1. CSS CUSTOM PROPERTIES (Design Tokens)
+   ─────────────────────────────────────────
+   HOW TO CUSTOMIZE:
+   Edit these variables to retheme the entire app instantly.
+   Color names map to their purpose, not their literal color.
+================================================================ */
+:root {
+  /* ── COLORS ── */
+  /* TO CHANGE THE COLOR SCHEME: edit --accent-* and --glow-color */
+  --color-bg-page:        #07090f;   /* Deepest background */
+  --color-bg-card:        #0f1117;   /* Card surfaces */
+  --color-bg-card-inner:  #13161f;   /* Nested surfaces (lap rows) */
+  --color-bg-btn-idle:    #1a1d2e;   /* Idle secondary/ghost button bg */
+
+  --color-border:         #1e2130;   /* Subtle borders */
+  --color-border-hover:   #2d3148;   /* Hovered borders */
+
+  --color-text-primary:   #e8eaf6;   /* Main text / display digits */
+  --color-text-secondary: #94a3b8;   /* Labels, hints */
+  --color-text-dim:       #4b5280;   /* Lap numbers, very muted */
+
+  /* ▼ ACCENT COLOR — change this to retheme the whole app ▼ */
+  --accent-h:   240;               /* Hue (240 = indigo/blue) */
+  --accent-s:   60%;               /* Saturation */
+  --accent-l:   62%;               /* Lightness */
+  --accent:     hsl(var(--accent-h), var(--accent-s), var(--accent-l));
+  --accent-dim: hsl(var(--accent-h), 40%, 30%);
+  --accent-bg:  hsl(var(--accent-h), 40%, 12%);
+  --glow-color: hsl(var(--accent-h), 80%, 55%);  /* text-shadow glow */
+
+  --color-success:     #4ade80;    /* Best lap */
+  --color-danger:      #f87171;    /* Worst lap */
+  --color-success-bg:  rgba(74, 222, 128, 0.1);
+  --color-danger-bg:   rgba(248, 113, 113, 0.1);
+
+  --color-running:  #4ade80;   /* Status dot when running */
+  --color-paused:   #facc15;   /* Status dot when paused */
+  --color-idle:     #4b5280;   /* Status dot when idle */
+
+  /* ── FONTS ── */
+  /* TO CHANGE FONTS: update these two variables */
+  --font-display: 'Space Mono', 'Courier New', monospace; /* Timer digits */
+  --font-ui:      'Syne', sans-serif;                     /* All other text */
+
+  /* ── SPACING ── */
+  /* Based on a 4px grid — all multiples of 4 */
+  --space-xs:  4px;
+  --space-sm:  8px;
+  --space-md:  16px;
+  --space-lg:  24px;
+  --space-xl:  32px;
+  --space-2xl: 48px;
+
+  /* ── RADIUS ── */
+  --radius-sm:  8px;
+  --radius-md:  14px;
+  --radius-lg:  20px;
+  --radius-xl:  28px;
+
+  /* ── TRANSITIONS ── */
+  --transition-fast:   0.1s ease;
+  --transition-normal: 0.2s ease;
+  --transition-slow:   0.35s cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* ── SHADOWS ── */
+  --shadow-card: 0 8px 40px rgba(0, 0, 0, 0.5);
+  --shadow-btn:  0 4px 20px rgba(0, 0, 0, 0.4);
+}
+
+
+/* ================================================================
+   2. CSS RESET & BASE
+   ─────────────────────────────────────────
+   Normalize inconsistencies across browsers.
+================================================================ */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  font-size: 16px;
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%; /* Prevents iOS font scaling on rotate */
+}
+
+body {
+  font-family: var(--font-ui);
+  background-color: var(--color-bg-page);
+  color: var(--color-text-primary);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  overflow-x: hidden;
+  line-height: 1.6;
+}
+
+/* Remove default list styles where we use <ol>/<ul> semantically */
+ol, ul {
+  list-style: none;
+}
+
+/* Base button reset — we style everything ourselves */
+button {
+  font-family: var(--font-ui);
+  cursor: pointer;
+  border: none;
+  background: none;
+}
+
+/* Hidden utility class */
+[hidden] {
+  display: none !important;
+}
+
+
+/* ================================================================
+   3. BACKGROUND DECORATION
+   ─────────────────────────────────────────
+   Three blurred "orbs" that float in the background.
+   pointer-events: none ensures they never block clicks.
+   aria-hidden="true" in HTML means screen readers skip them.
+================================================================ */
+.bg-decoration {
+  position: fixed;
+  inset: 0;              /* shorthand for top/right/bottom/left: 0 */
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 0;
+}
+
+.bg-orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(80px);    /* Heavy blur = soft ambient glow */
+  opacity: 0.12;
+}
+
+/* Top-left orb — accent color */
+.bg-orb--1 {
+  width: 600px;
+  height: 600px;
+  background: var(--accent);
+  top: -200px;
+  left: -150px;
+  animation: orbFloat1 20s ease-in-out infinite;
+}
+
+/* Bottom-right orb — violet tint */
+.bg-orb--2 {
+  width: 500px;
+  height: 500px;
+  background: hsl(280, 60%, 55%);
+  bottom: -150px;
+  right: -100px;
+  animation: orbFloat2 25s ease-in-out infinite;
+}
+
+/* Center orb — subtle blue */
+.bg-orb--3 {
+  width: 300px;
+  height: 300px;
+  background: hsl(200, 80%, 55%);
+  top: 40%;
+  left: 50%;
+  transform: translateX(-50%);
+  animation: orbFloat3 18s ease-in-out infinite;
+  opacity: 0.06;
+}
+
+
+/* ================================================================
+   4. SKIP LINK (Accessibility)
+   ─────────────────────────────────────────
+   Invisible by default, visible on :focus for keyboard users.
+   Allows skipping repetitive navigation.
+================================================================ */
+.skip-link {
+  position: absolute;
+  top: -100px;
+  left: var(--space-md);
+  background: var(--accent);
+  color: #fff;
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-ui);
+  font-size: 0.875rem;
+  text-decoration: none;
+  transition: top var(--transition-normal);
+  z-index: 9999;
+}
+
+.skip-link:focus {
+  top: var(--space-md);
+}
+
+
+/* ================================================================
+   5. LAYOUT — App Wrapper
+   ─────────────────────────────────────────
+   Flexbox column layout centered horizontally.
+   max-width limits readability on very wide screens.
+================================================================ */
+.app-wrapper {
+  position: relative;
+  z-index: 1;           /* Sits above .bg-decoration */
+  width: 100%;
+  max-width: 560px;
+  padding: var(--space-xl) var(--space-md);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+  animation: fadeInUp 0.6s var(--transition-slow) both;
+}
+
+
+/* ================================================================
+   6. APP HEADER
+================================================================ */
+.app-header {
+  text-align: center;
+}
+
+.app-title {
+  font-size: clamp(1.5rem, 5vw, 2rem); /* Fluid type — scales with viewport */
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-sm);
+  color: var(--color-text-primary);
+}
+
+.app-title__icon {
+  color: var(--accent);
+  font-size: 1.2em;
+  display: inline-block;
+  animation: spinSlow 8s linear infinite;
+}
+
+.app-subtitle {
+  font-size: 0.8rem;
+  color: var(--color-text-dim);
+  margin-top: var(--space-xs);
+  letter-spacing: 0.04em;
+}
+
+
+/* ================================================================
+   7. CARD COMPONENT
+   ─────────────────────────────────────────
+   Reusable dark card surface with a soft inner glow at the top.
+================================================================ */
+.card {
+  background: var(--color-bg-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  padding: var(--space-xl) var(--space-lg);
+  box-shadow: var(--shadow-card);
+  position: relative;
+  overflow: hidden;
+}
+
+/* Pseudo-element creates the faint top glow */
+.card::before {
+  content: '';
+  position: absolute;
+  top: -60px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 220px;
+  height: 130px;
+  background: radial-gradient(ellipse, hsl(var(--accent-h), 60%, 50%, 0.15) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+
+/* ================================================================
+   8. STATUS BAR
+   ─────────────────────────────────────────
+   Shows "Ready / Running / Paused" with a colored indicator dot.
+================================================================ */
+.status-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-sm);
+  margin-bottom: var(--space-lg);
+}
+
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-idle);
+  transition: background var(--transition-slow);
+  flex-shrink: 0;
+}
+
+/* JS adds these classes to <body> to change the dot */
+body.is-running  .status-dot { background: var(--color-running); box-shadow: 0 0 8px var(--color-running); animation: pulse 1.5s ease-in-out infinite; }
+body.is-paused   .status-dot { background: var(--color-paused); }
+
+.status-text {
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-text-dim);
+  transition: color var(--transition-slow);
+}
+
+body.is-running .status-text { color: var(--color-running); }
+body.is-paused  .status-text { color: var(--color-paused); }
+
+
+/* ================================================================
+   9. TIME DISPLAY
+   ─────────────────────────────────────────
+   The hero element — large monospaced digits with a glow.
+   Space Mono is a fixed-width font so digits never shift layout.
+================================================================ */
+.time-display-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: var(--space-xl);
+}
+
+.time-display {
+  font-family: var(--font-display);
+  font-size: clamp(2.8rem, 12vw, 4.5rem);
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  color: var(--color-text-primary);
+  /* Glow effect — subtle in idle, glows more when running */
+  text-shadow: 0 0 30px transparent;
+  transition: text-shadow var(--transition-slow);
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: baseline;
+  gap: 0;
+  white-space: nowrap;
+}
+
+/* Glow activates when the timer is running */
+body.is-running .time-display {
+  text-shadow: 0 0 40px hsl(var(--accent-h), 80%, 60%, 0.5);
+}
+
+/* The colon separators */
+.sep {
+  color: var(--color-text-dim);
+  animation: blinkSep 1s step-start infinite;
+  animation-play-state: paused; /* starts when JS adds .is-running to body */
+}
+
+body.is-running .sep {
+  animation-play-state: running;
+}
+
+/* Milliseconds — smaller than main digits */
+.time-ms {
+  font-size: 0.45em;
+  color: var(--accent);
+  opacity: 0.85;
+  letter-spacing: 0.06em;
+  align-self: flex-end;
+  padding-bottom: 0.15em;
+}
+
+.sep-ms {
+  color: var(--color-text-dim);
+}
+
+
+/* ================================================================
+   10. PROGRESS RING (SVG)
+   ─────────────────────────────────────────
+   A subtle circular stroke behind the time display.
+   JS updates stroke-dashoffset to fill it each minute.
+================================================================ */
+.progress-ring {
+  position: absolute;
+  width: 280px;
+  height: 280px;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) rotate(-90deg); /* Start at top (12 o'clock) */
+  pointer-events: none;
+  opacity: 0.4;
+}
+
+/* Track: the full faint circle */
+.progress-ring__track {
+  fill: none;
+  stroke: var(--color-border);
+  stroke-width: 1.5;
+}
+
+/* Fill: the animated portion */
+.progress-ring__fill {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-linecap: round;
+  /* The circumference of r=108 is ≈ 678.6 — set in JS too */
+  stroke-dasharray: 678.6;
+  stroke-dashoffset: 678.6;   /* Starts empty */
+  transition: stroke-dashoffset 0.3s ease;
+}
+
+
+/* ================================================================
+   11. CONTROL BUTTONS
+   ─────────────────────────────────────────
+   Four buttons in a CSS Grid.
+   Each has a variant (primary/secondary/accent/ghost).
+================================================================ */
+.controls {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr 1fr; /* 4 equal columns on desktop */
+  gap: var(--space-sm);
+  margin-bottom: var(--space-md);
+}
+
+/* Base button styles shared by all variants */
+.btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 14px 8px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  font-family: var(--font-ui);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  transition:
+    background var(--transition-fast),
+    border-color var(--transition-fast),
+    transform var(--transition-fast),
+    box-shadow var(--transition-normal),
+    opacity var(--transition-normal);
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+}
+
+/* Ripple pseudo-element on click */
+.btn::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: white;
+  opacity: 0;
+  border-radius: inherit;
+  transition: opacity var(--transition-fast);
+}
+
+.btn:active::after {
+  opacity: 0.06;
+}
+
+/* Active press animation */
+.btn:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+/* Focus ring for keyboard navigation */
+.btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* Disabled state */
+.btn:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.btn__icon {
+  font-size: 1.1rem;
+  line-height: 1;
+}
+
+.btn__label {
+  line-height: 1;
+}
+
+/* ── BUTTON VARIANTS ── */
+
+/* PRIMARY: Start / Resume — bright accent fill */
+.btn--primary {
+  background: var(--accent);
+  border-color: transparent;
+  color: #fff;
+  box-shadow: 0 4px 20px hsl(var(--accent-h), 60%, 45%, 0.4);
+}
+.btn--primary:hover:not(:disabled) {
+  background: hsl(var(--accent-h), 60%, 54%);
+  box-shadow: 0 6px 28px hsl(var(--accent-h), 60%, 45%, 0.6);
+}
+
+/* SECONDARY: Pause — dark bg, muted text */
+.btn--secondary {
+  background: var(--color-bg-btn-idle);
+  color: var(--color-text-secondary);
+}
+.btn--secondary:hover:not(:disabled) {
+  background: #222539;
+  border-color: var(--color-border-hover);
+}
+
+/* ACCENT: Lap — accent tint border */
+.btn--accent {
+  background: var(--accent-bg);
+  color: var(--accent);
+  border-color: var(--accent-dim);
+}
+.btn--accent:hover:not(:disabled) {
+  background: hsl(var(--accent-h), 40%, 16%);
+  border-color: var(--accent);
+}
+
+/* GHOST: Reset — almost invisible until hovered */
+.btn--ghost {
+  background: var(--color-bg-btn-idle);
+  color: var(--color-text-secondary);
+}
+.btn--ghost:hover:not(:disabled) {
+  background: #1e2035;
+  border-color: var(--color-border-hover);
+  color: var(--color-danger);
+  border-color: rgba(248, 113, 113, 0.4);
+}
+
+
+/* ================================================================
+   12. KEYBOARD SHORTCUTS HINT
+================================================================ */
+.shortcuts-hint {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-lg);
+  flex-wrap: wrap;
+  font-size: 0.68rem;
+  color: var(--color-text-dim);
+  letter-spacing: 0.04em;
+}
+
+kbd {
+  display: inline-block;
+  padding: 2px 5px;
+  background: var(--color-bg-card-inner);
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  font-family: var(--font-display);
+  font-size: 0.65rem;
+  color: var(--color-text-secondary);
+  line-height: 1.4;
+}
+
+
+/* ================================================================
+   13. LAPS SECTION
+================================================================ */
+.laps-card {
+  padding: var(--space-lg);
+}
+
+.laps-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-md);
+}
+
+.laps-title {
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-dim);
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.laps-count {
+  background: var(--accent-bg);
+  color: var(--accent);
+  border: 1px solid var(--accent-dim);
+  border-radius: 20px;
+  padding: 1px 8px;
+  font-size: 0.7rem;
+  font-family: var(--font-display);
+}
+
+.btn-clear {
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--color-text-dim);
+  border: 1px solid var(--color-border);
+  background: var(--color-bg-btn-idle);
+  padding: 5px 12px;
+  border-radius: var(--radius-sm);
+  transition: all var(--transition-fast);
+}
+
+.btn-clear:hover {
+  color: var(--color-danger);
+  border-color: rgba(248, 113, 113, 0.35);
+  background: rgba(248, 113, 113, 0.07);
+}
+
+.btn-clear:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+
+/* ================================================================
+   14. LAP LIST ITEMS
+   ─────────────────────────────────────────
+   Each item animates in from below when added.
+   Best/worst laps get a colored highlight.
+================================================================ */
+.laps-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 280px;
+  overflow-y: auto;
+  /* Custom scrollbar styling */
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border) transparent;
+}
+
+.laps-list::-webkit-scrollbar {
+  width: 4px;
+}
+.laps-list::-webkit-scrollbar-track {
+  background: transparent;
+}
+.laps-list::-webkit-scrollbar-thumb {
+  background: var(--color-border);
+  border-radius: 4px;
+}
+
+/* ── Individual lap row ── */
+.lap-item {
+  display: grid;
+  grid-template-columns: 48px 1fr auto auto;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: 10px var(--space-md);
+  background: var(--color-bg-card-inner);
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  /* Entrance animation */
+  animation: lapSlideIn 0.25s var(--transition-slow) both;
+  transition: border-color var(--transition-normal);
+}
+
+.lap-item:hover {
+  border-color: var(--color-border);
+}
+
+/* Best lap — green tint */
+.lap-item--best {
+  background: var(--color-success-bg);
+  border-color: rgba(74, 222, 128, 0.2);
+}
+
+/* Worst lap — red tint */
+.lap-item--worst {
+  background: var(--color-danger-bg);
+  border-color: rgba(248, 113, 113, 0.2);
+}
+
+.lap-num {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--color-text-dim);
+  letter-spacing: 0.04em;
+  font-family: var(--font-display);
+}
+
+.lap-time {
+  font-family: var(--font-display);
+  font-size: 0.85rem;
+  color: var(--color-text-secondary);
+  letter-spacing: 0.04em;
+  text-align: right;
+}
+
+.lap-delta {
+  font-family: var(--font-display);
+  font-size: 0.7rem;
+  color: var(--color-text-dim);
+  letter-spacing: 0.03em;
+  min-width: 70px;
+  text-align: right;
+}
+
+.lap-delta--faster { color: var(--color-success); }
+.lap-delta--slower { color: var(--color-danger); }
+
+.lap-badge {
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  border-radius: 20px;
+  min-width: 40px;
+  text-align: center;
+}
+
+.lap-badge--best  { background: var(--color-success-bg); color: var(--color-success); }
+.lap-badge--worst { background: var(--color-danger-bg); color: var(--color-danger); }
+.lap-badge--avg   { background: var(--color-bg-btn-idle); color: var(--color-text-dim); }
+
+
+/* ================================================================
+   15. LAP SUMMARY STATS
+================================================================ */
+.laps-summary {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-sm);
+  margin-bottom: var(--space-md);
+  padding-bottom: var(--space-md);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.summary-stat {
+  background: var(--color-bg-card-inner);
+  border-radius: var(--radius-sm);
+  padding: var(--space-sm) var(--space-md);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.summary-label {
+  font-size: 0.6rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-text-dim);
+}
+
+.summary-value {
+  font-family: var(--font-display);
+  font-size: 0.78rem;
+  color: var(--color-text-secondary);
+  letter-spacing: 0.04em;
+}
+
+
+/* ================================================================
+   16. FOOTER
+================================================================ */
+.app-footer {
+  text-align: center;
+  font-size: 0.68rem;
+  color: var(--color-text-dim);
+  letter-spacing: 0.06em;
+  padding-bottom: var(--space-lg);
+}
+
+
+/* ================================================================
+   17. ANIMATIONS / KEYFRAMES
+   ─────────────────────────────────────────
+   All animations defined here. Wrapped in prefers-reduced-motion
+   so users who prefer less motion get a calmer experience.
+================================================================ */
+
+/* Page load — slides up from below and fades in */
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(24px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* New lap row slides in */
+@keyframes lapSlideIn {
+  from { opacity: 0; transform: translateY(-8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* Status dot pulses when running */
+@keyframes pulse {
+  0%, 100% { box-shadow: 0 0 6px var(--color-running); }
+  50%       { box-shadow: 0 0 14px var(--color-running), 0 0 24px var(--color-running); }
+}
+
+/* Colon blinks while running */
+@keyframes blinkSep {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0.25; }
+}
+
+/* Slow rotation for the ◎ icon */
+@keyframes spinSlow {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
+/* Background orbs float slowly */
+@keyframes orbFloat1 {
+  0%, 100% { transform: translate(0, 0); }
+  33%       { transform: translate(30px, 20px); }
+  66%       { transform: translate(-20px, 40px); }
+}
+@keyframes orbFloat2 {
+  0%, 100% { transform: translate(0, 0); }
+  33%       { transform: translate(-40px, -30px); }
+  66%       { transform: translate(20px, -10px); }
+}
+@keyframes orbFloat3 {
+  0%, 100% { transform: translateX(-50%) translateY(0); }
+  50%       { transform: translateX(-50%) translateY(-30px); }
+}
+
+/* Accessibility: honour the OS "reduce motion" preference */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+
+/* ================================================================
+   18. RESPONSIVE BREAKPOINTS
+   ─────────────────────────────────────────
+   Mobile-first approach:
+   • Default styles = mobile
+   • min-width queries add complexity for larger screens
+================================================================ */
+
+/* ── SMALL PHONES (< 380px) ── */
+@media (max-width: 380px) {
+  .app-wrapper {
+    padding: var(--space-lg) var(--space-sm);
+  }
+
+  .card {
+    padding: var(--space-lg) var(--space-md);
+  }
+
+  /* On very small phones, stack Start/Pause and Lap/Reset */
+  .controls {
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto auto;
+  }
+
+  /* Make Start span full width */
+  .btn--start {
+    grid-column: 1 / -1;
+  }
+
+  .time-display {
+    font-size: 2.6rem;
+  }
+}
+
+/* ── TABLET AND ABOVE (≥ 600px) ── */
+@media (min-width: 600px) {
+  .app-wrapper {
+    padding: var(--space-2xl) var(--space-xl);
+  }
+
+  .controls {
+    gap: var(--space-md);
+  }
+
+  .btn {
+    padding: 16px 12px;
+    font-size: 0.75rem;
+  }
+
+  .btn__icon {
+    font-size: 1.25rem;
+  }
+
+  .laps-summary {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+/* ── LARGE DESKTOP (≥ 900px) ── */
+@media (min-width: 900px) {
+  .app-wrapper {
+    max-width: 600px;
+  }
+}

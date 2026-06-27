@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="A clean, accessible stopwatch app with lap tracking." />
+  <title>Stopwatch  </title>
+
+  <!-- Google Fonts: Syne (display) + Space Mono (monospace for digits) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="style.css" />
+</head>
+
+<body>
+
+  <!-- =====================================================
+       SKIP LINK — lets keyboard users jump past the nav
+       Accessibility best practice for screen readers
+  ====================================================== -->
+  <a href="#main-content" class="skip-link">Skip to content</a>
+
+  <!-- =====================================================
+       BACKGROUND — animated decorative circles
+       Pure CSS animation, no JS involved
+  ====================================================== -->
+  <div class="bg-decoration" aria-hidden="true">
+    <span class="bg-orb bg-orb--1"></span>
+    <span class="bg-orb bg-orb--2"></span>
+    <span class="bg-orb bg-orb--3"></span>
+  </div>
+
+  <!-- =====================================================
+       MAIN PAGE WRAPPER
+       role="main" + id for skip-link target
+  ====================================================== -->
+  <main id="main-content" class="app-wrapper" role="main">
+
+    <!-- APP HEADER -->
+    <header class="app-header">
+      <h1 class="app-title">
+        <span class="app-title__icon" aria-hidden="true">◎</span>
+        Stopwatch
+      </h1>
+      <p class="app-subtitle">Precision timing — down to the millisecond</p>
+    </header>
+
+    <!-- ===================================================
+         TIMER CARD — the central UI element
+    ==================================================== -->
+    <section class="card timer-card" aria-label="Stopwatch display">
+
+      <!-- STATUS INDICATOR BAR (shows running / paused / stopped) -->
+      <div class="status-bar" role="status" aria-live="polite">
+        <span class="status-dot" id="statusDot" aria-hidden="true"></span>
+        <span class="status-text" id="statusText">Ready</span>
+      </div>
+
+      <!-- ─── LARGE TIME DISPLAY ─── -->
+      <!--
+        aria-live="polite" means screen readers will announce updates.
+        aria-atomic="true"  means the whole value is read, not just the changed part.
+        role="timer" is a semantic ARIA landmark for timers.
+      -->
+      <div class="time-display-wrapper">
+        <output
+          class="time-display"
+          id="timeDisplay"
+          role="timer"
+          aria-live="polite"
+          aria-atomic="true"
+          aria-label="Elapsed time"
+        >
+          <!-- These spans are updated individually by JS for performance -->
+          <span id="timeHours">00</span><span class="sep">:</span><span id="timeMinutes">00</span><span class="sep">:</span><span id="timeSeconds">00</span><span class="time-ms"><span class="sep-ms">.</span><span id="timeMs">000</span></span>
+        </output>
+
+        <!-- Progress ring — grows as time passes each minute -->
+        <svg class="progress-ring" aria-hidden="true" viewBox="0 0 240 240">
+          <circle class="progress-ring__track" cx="120" cy="120" r="108" />
+          <circle class="progress-ring__fill" id="progressRing" cx="120" cy="120" r="108" />
+        </svg>
+      </div>
+
+      <!-- ─── CONTROL BUTTONS ─── -->
+      <!--
+        role="group" + aria-label groups the buttons semantically.
+        Each button has a clear aria-label for screen readers.
+        data-key attributes map to keyboard shortcuts.
+      -->
+      <div class="controls" role="group" aria-label="Stopwatch controls">
+
+        <!-- START button — becomes RESUME when paused -->
+        <button
+          class="btn btn--primary btn--start"
+          id="btnStart"
+          aria-label="Start stopwatch (Space)"
+          data-key=" "
+          onclick="handleStart()"
+        >
+          <span class="btn__icon" aria-hidden="true">▶</span>
+          <span class="btn__label">Start</span>
+        </button>
+
+        <!-- PAUSE button -->
+        <button
+          class="btn btn--secondary btn--pause"
+          id="btnPause"
+          aria-label="Pause stopwatch (Space)"
+          disabled
+          onclick="handlePause()"
+        >
+          <span class="btn__icon" aria-hidden="true">⏸</span>
+          <span class="btn__label">Pause</span>
+        </button>
+
+        <!-- LAP button -->
+        <button
+          class="btn btn--accent btn--lap"
+          id="btnLap"
+          aria-label="Record lap time (L)"
+          data-key="l"
+          disabled
+          onclick="handleLap()"
+        >
+          <span class="btn__icon" aria-hidden="true">⊕</span>
+          <span class="btn__label">Lap</span>
+        </button>
+
+        <!-- RESET button -->
+        <button
+          class="btn btn--ghost btn--reset"
+          id="btnReset"
+          aria-label="Reset stopwatch (R)"
+          data-key="r"
+          disabled
+          onclick="handleReset()"
+        >
+          <span class="btn__icon" aria-hidden="true">↺</span>
+          <span class="btn__label">Reset</span>
+        </button>
+
+      </div><!-- /.controls -->
+
+      <!-- KEYBOARD SHORTCUTS HINT -->
+      <div class="shortcuts-hint" aria-label="Keyboard shortcuts">
+        <span>⌨ <kbd>Space</kbd> Start/Pause</span>
+        <span><kbd>L</kbd> Lap</span>
+        <span><kbd>R</kbd> Reset</span>
+      </div>
+
+    </section><!-- /.timer-card -->
+
+    <!-- ===================================================
+         LAP HISTORY SECTION
+         aria-live so new laps are announced automatically
+    ==================================================== -->
+    <section
+      class="card laps-card"
+      id="lapsSection"
+      aria-label="Lap history"
+      aria-live="polite"
+      hidden
+    >
+      <!-- Lap header with count + clear button -->
+      <header class="laps-header">
+        <h2 class="laps-title">
+          Lap History
+          <span class="laps-count" id="lapsCount" aria-label="total laps">0</span>
+        </h2>
+        <button class="btn-clear" id="btnClear" onclick="clearLaps()" aria-label="Clear all laps">
+          Clear all
+        </button>
+      </header>
+
+      <!-- Summary row: best + worst + average -->
+      <div class="laps-summary" id="lapsSummary" hidden>
+        <div class="summary-stat">
+          <span class="summary-label">Best</span>
+          <span class="summary-value" id="summaryBest">—</span>
+        </div>
+        <div class="summary-stat">
+          <span class="summary-label">Worst</span>
+          <span class="summary-value" id="summaryWorst">—</span>
+        </div>
+        <div class="summary-stat">
+          <span class="summary-label">Average</span>
+          <span class="summary-value" id="summaryAvg">—</span>
+        </div>
+      </div>
+
+      <!-- The lap list — populated by JS -->
+      <ol class="laps-list" id="lapsList" reversed aria-label="Recorded laps, newest first">
+        <!-- Lap items are injected here by script.js -->
+      </ol>
+
+    </section><!-- /.laps-card -->
+
+    <!-- FOOTER -->
+    <footer class="app-footer">
+      <p>Built with vanilla HTML · CSS · JS &nbsp;·&nbsp; No frameworks</p>
+    </footer>
+
+  </main><!-- /.app-wrapper -->
+
+  <!-- script.js is loaded at the bottom so the DOM is fully parsed first -->
+  <script src="script.js"></script>
+
+</body>
+</html> 
